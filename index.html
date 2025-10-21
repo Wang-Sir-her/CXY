@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生日快乐！</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind自定义颜色和字体 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#4A90E2',
+            secondary: '#90CAF9',
+            light: '#E3F2FD',
+            dark: '#1565C0',
+            gray: {
+              100: '#F5F7FA',
+              200: '#E4E7EB',
+              300: '#CBD2D9',
+            }
+          },
+          fontFamily: {
+            sans: ['Nunito', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      .animate-float {
+        animation: float 3s ease-in-out infinite;
+      }
+      .animate-float-delay-1 {
+        animation: float 3s ease-in-out 0.5s infinite;
+      }
+      .animate-float-delay-2 {
+        animation: float 3s ease-in-out 1s infinite;
+      }
+      .animate-pulse-slow {
+        animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+    }
+  </style>
+  
+  <style>
+    /* 基础动画定义 */
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-15px); }
+      100% { transform: translateY(0px); }
+    }
+    
+    /* 图片悬停效果 */
+    .avatar-item {
+      transition: all 0.3s ease;
+    }
+    .avatar-item:hover {
+      transform: scale(1.05) rotate(2deg);
+      box-shadow: 0 10px 25px -5px rgba(74, 144, 226, 0.3);
+    }
+    
+    /* 礼物盒动画 */
+    .gift-box {
+      transition: all 0.5s ease;
+      cursor: pointer;
+    }
+    .gift-box:hover .gift-lid {
+      transform: translateY(-20px);
+    }
+    
+    /* 气球动画 */
+    .balloon {
+      position: absolute;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: balloon-rise 15s linear infinite;
+    }
+    .balloon::after {
+      content: "";
+      position: absolute;
+      width: 5px;
+      height: 30px;
+      background-color: rgba(255,255,255,0.5);
+      bottom: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 0 0 5px 5px;
+    }
+    @keyframes balloon-rise {
+      0% { transform: translateY(100vh) rotate(0deg); opacity: 0.8; }
+      100% { transform: translateY(-100vh) rotate(10deg); opacity: 0.5; }
+    }
+    
+    /* 烟花效果 */
+    .firework {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      opacity: 0;
+    }
+    
+    /* 弹幕样式 */
+    .danmaku {
+      position: fixed;
+      top: 0;
+      right: -500px;
+      z-index: 100;
+      color: white;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+      padding: 8px 16px;
+      border-radius: 20px;
+      white-space: nowrap;
+      animation: danmaku 8s linear forwards;
+    }
+    
+    @keyframes danmaku {
+      from { transform: translateX(0); }
+      to { transform: translateX(-150vw); }
+    }
+    
+    /* 页面过渡动画 */
+    .section {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1s ease, transform 1s ease;
+    }
+    
+    .section.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    /* 提示动画 */
+    @keyframes pulse提示 {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    
+    .pulse提示 {
+      animation: pulse提示 1.5s infinite;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-b from-light to-white min-h-screen overflow-x-hidden relative">
+  <!-- 装饰气球 - 动态生成 -->
+  <div id="balloons-container" class="fixed inset-0 pointer-events-none z-0"></div>
+  
+  <!-- 主内容 -->
+  <main class="container mx-auto px-4 pt-16 pb-16 relative z-10">
+	<!-- 在 <main> 标签内的顶部添加 -->
+	<audio id="bgm" loop>
+	  <!-- 替换成你的BGM文件路径，支持mp3、ogg等格式 -->
+	  <source src="Alice-Kk - Letter That Writing in the Wind.mp3" type="audio/mpeg">
+	  你的浏览器不支持音频播放
+	</audio>
+	<div class="fixed top-4 right-4 z-20">
+	  <button id="bgm-control" class="w-12 h-12 bg-primary/80 hover:bg-primary rounded-full flex items-center justify-center text-white shadow-lg transition-all">
+	    <i class="fa fa-music"></i>
+	  </button>
+	</div>
+    <!-- 标题区域 -->
+    <section id="section-title" class="section text-center mb-16 mt-8 animate-pulse-slow">
+      <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold text-dark text-shadow mb-4">生日快乐！</h1>
+      <p class="text-[clamp(1rem,2vw,1.25rem)] text-gray-600 max-w-2xl mx-auto">
+        生日快乐CXY~by Fox！
+      </p>
+    </section>
+    
+    <!-- 图片展示区 -->
+    <section id="section-images" class="section mb-20 hidden">
+      <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-primary mb-8 text-center">可爱瞬间</h2>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- 图片1 -->
+        <div class="avatar-item bg-white rounded-xl shadow-md overflow-hidden p-4">
+          <img src="img/8.jpg" 
+               alt="卡通头像1" 
+               class="w-full h-auto rounded-lg">
+        </div>
+        
+        <!-- 图片2 -->
+        <div class="avatar-item bg-white rounded-xl shadow-md overflow-hidden p-4">
+          <img src="img/7.jpg" 
+               alt="卡通头像2" 
+               class="w-full h-auto rounded-lg">
+        </div>
+        
+        <!-- 图片3 -->
+        <div class="avatar-item bg-white rounded-xl shadow-md overflow-hidden p-4">
+          <img src="img/2.jpg" 
+               alt="卡通头像3" 
+               class="w-full h-auto rounded-lg">
+        </div>
+        
+        <!-- 图片4 -->
+        <div class="avatar-item bg-white rounded-xl shadow-md overflow-hidden p-4">
+          <img src="img/4.jpg"
+               class="w-full h-auto rounded-lg">
+        </div>
+        
+        <!-- 图片5 -->
+        <div class="avatar-item bg-white rounded-xl shadow-md overflow-hidden p-4">
+          <img src="img/1.jpg" 
+               alt="卡通头像5" 
+               class="w-full h-auto rounded-lg">
+        </div>
+        
+        <!-- 图片6 -->
+        <div class="avatar-item bg-white rounded-xl shadow-md overflow-hidden p-4">
+          <img src="img/9.jpg" 
+               alt="卡通头像6" 
+               class="w-full h-auto rounded-lg">
+        </div>
+      </div>
+    </section>
+    
+    <!-- 祝福区域 -->
+    <section id="section-wishes" class="section mb-20 hidden">
+      <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-primary mb-8 text-center">生日祝福</h2>
+      
+      <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 max-w-3xl mx-auto">
+        <div class="relative">
+          <div class="absolute -top-4 -left-4 text-primary/20 text-6xl">
+            <i class="fa fa-quote-left"></i>
+          </div>
+          
+          <p class="text-gray-700 text-lg md:text-xl leading-relaxed pl-6 mb-6">
+            祝你生日快乐，天天开心！
+          </p>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 礼物区域 -->
+    <section id="section-gift" class="section mb-16 hidden">
+      <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-primary mb-8 text-center">惊喜礼物</h2>
+      
+      <div class="flex justify-center">
+        <!-- 单个礼物盒 -->
+        <div id="gift-box" class="gift-box pulse提示">
+          <div class="w-48 h-48 md:w-64 md:h-64 bg-primary rounded-lg relative">
+            <div class="gift-lid absolute top-0 left-0 right-0 h-1/3 bg-dark rounded-t-lg transition-all"></div>
+            <div class="gift-ribbon-h absolute top-0 bottom-0 left-1/2 w-1/5 bg-pink-400 transform -translate-x-1/2"></div>
+            <div class="gift-ribbon-v absolute top-1/3 left-0 right-0 h-1/5 bg-pink-400"></div>
+            <div class="absolute inset-0 flex items-center justify-center text-white font-bold opacity-0 pointer-events-none" id="gift-tip">
+              点击打开礼物
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 互动区域 -->
+    <section id="section-interactive" class="section hidden">
+      <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-primary mb-8 text-center">留下祝福</h2>
+      
+      <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-md p-6">
+        <form id="wish-form" class="space-y-4">
+          <div>
+            <label for="name" class="block text-gray-700 mb-1">你的名字</label>
+            <input type="text" id="name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all" placeholder="请输入你的名字">
+          </div>
+          
+          <div>
+            <label for="message" class="block text-gray-700 mb-1">祝福语</label>
+            <textarea id="message" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all" placeholder="写下你的生日祝福..."></textarea>
+          </div>
+          
+          <button type="submit" class="w-full bg-primary hover:bg-dark text-white py-3 rounded-lg transition-all font-medium shadow hover:shadow-md pulse提示" id="submit-btn">
+            发送祝福
+          </button>
+        </form>
+      </div>
+    </section>
+    
+    <!-- 结束区域 -->
+    <section id="section-end" class="section hidden text-center mt-20">
+      <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-primary mb-12">祝福结束</h2>
+      
+      <div class="flex flex-col sm:flex-row justify-center gap-4">
+        <button id="restart-btn" class="bg-primary hover:bg-dark text-white px-8 py-3 rounded-lg transition-all font-medium shadow hover:shadow-md">
+          再来一次
+        </button>
+        <button id="exit-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-8 py-3 rounded-lg transition-all font-medium shadow hover:shadow-md">
+          退出
+        </button>
+      </div>
+    </section>
+  </main>
+  
+  
+  <!-- 礼物模态框 -->
+  <div id="surprise-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 text-center transform transition-all scale-95 opacity-0" id="modal-content">
+      <h3 class="text-2xl font-bold text-primary mb-4">生日快乐！</h3>
+      <p class="text-gray-600 mb-6">这是给你的特别惊喜！</p>
+      <img src="img/3.jpg" 
+           alt="生日惊喜" 
+           class="w-full h-auto rounded-lg mb-6">
+      <button id="close-modal" class="bg-primary hover:bg-dark text-white px-6 py-2 rounded-full transition-all">
+        谢谢！
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 全局变量
+    let currentSection = 0;
+    const sections = [
+      'section-title',
+      'section-images',
+      'section-wishes',
+      'section-gift',
+      'section-interactive',
+      'section-end'
+    ];
+    let isGiftOpened = false;
+    let isWishSubmitted = false;
+    // 音乐控制按钮点击事件
+    document.getElementById('bgm-control').addEventListener('click', () => {
+      const bgm = document.getElementById('bgm');
+      const icon = document.getElementById('bgm-control').querySelector('i');
+      
+      if (bgm.paused) {
+        bgm.play().catch(err => console.log('播放失败：', err));
+        icon.classList.remove('fa-volume-off');
+        icon.classList.add('fa-music');
+      } else {
+        bgm.pause();
+        icon.classList.remove('fa-music');
+        icon.classList.add('fa-volume-off');
+      }
+    });
+    // 创建气球效果
+    function createBalloons() {
+      const container = document.getElementById('balloons-container');
+      const colors = ['#4A90E2', '#90CAF9', '#1565C0', '#64B5F6', '#BBDEFB', '#FF6B6B', '#FFD166'];
+      
+      for (let i = 0; i < 15; i++) {
+        const balloon = document.createElement('div');
+        const size = Math.random() * 40 + 40;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const left = Math.random() * 100;
+        const delay = Math.random() * 10;
+        
+        balloon.classList.add('balloon');
+        balloon.style.width = `${size}px`;
+        balloon.style.height = `${size}px`;
+        balloon.style.backgroundColor = color;
+        balloon.style.left = `${left}%`;
+        balloon.style.animationDelay = `${delay}s`;
+        
+        container.appendChild(balloon);
+      }
+    }
+    
+    // 烟花效果
+    function createFirework(x, y) {
+      const container = document.body;
+      const colors = ['#4A90E2', '#90CAF9', '#1565C0', '#64B5F6', '#BBDEFB', '#FFCDD2', '#F8BBD0'];
+      
+      for (let i = 0; i < 50; i++) {
+        const firework = document.createElement('div');
+        const size = Math.random() * 4 + 2;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.random() * 80 + 40;
+        const dx = Math.cos(angle) * distance;
+        const dy = Math.sin(angle) * distance;
+        
+        firework.classList.add('firework');
+        firework.style.backgroundColor = color;
+        firework.style.width = `${size}px`;
+        firework.style.height = `${size}px`;
+        firework.style.left = `${x}px`;
+        firework.style.top = `${y}px`;
+        
+        container.appendChild(firework);
+        
+        setTimeout(() => {
+          firework.style.transform = `translate(${dx}px, ${dy}px)`;
+          firework.style.opacity = '1';
+          firework.style.transition = `all 0.6s ease-out`;
+        }, 10);
+        
+        setTimeout(() => firework.remove(), 1000);
+      }
+    }
+    
+    // 显示指定区域
+    function showSection(index) {
+      sections.forEach(sectionId => {
+        const section = document.getElementById(sectionId);
+        if (section) {
+          section.classList.remove('active');
+          section.classList.add('hidden');
+        }
+      });
+    
+      const currentSectionEl = document.getElementById(sections[index]);
+      if (currentSectionEl) {
+        currentSectionEl.classList.remove('hidden');
+        setTimeout(() => {
+          currentSectionEl.classList.add('active');
+        }, 100);
+      } else {
+        console.warn('showSection: 找不到 id=', sections[index]);
+        return;
+      }
+    
+      currentSection = index;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    
+    // ✅ 修正版：自动播放下一个区域
+      let timerId = null; // 全局定时器ID
+      
+      function nextSection() {
+        // 先清除上一个定时器，避免多重触发
+        if (timerId) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+      
+        if (currentSection < sections.length - 1) {
+          const nextIndex = currentSection + 1;
+      
+          // ✅ 当下一个是互动页时，停下来等待用户操作
+          if (sections[nextIndex] === 'section-interactive') {
+            showSection(nextIndex);
+            return;
+          }
+      
+          showSection(nextIndex);
+      
+          // 除了最后一页外，其他页面停留5秒
+          if (nextIndex !== sections.length - 1) {
+            timerId = setTimeout(nextSection, 5000);
+          }
+        }
+      }
+    
+    
+    // 显示惊喜模态框
+    function showSurprise() {
+      const modal = document.getElementById('surprise-modal');
+      const modalContent = document.getElementById('modal-content');
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-1');
+      }, 10);
+    
+      const centerX = window.innerWidth / 2;
+      const centerY = window.innerHeight / 2;
+      createFirework(centerX, centerY);
+      setTimeout(() => createFirework(centerX - 100, centerY - 50), 300);
+      setTimeout(() => createFirework(centerX + 100, centerY + 50), 600);
+    }
+    
+    // 关闭模态框
+    function closeModal() {
+      const modal = document.getElementById('surprise-modal');
+      const modalContent = document.getElementById('modal-content');
+      modalContent.classList.remove('scale-100', 'opacity-1');
+      modalContent.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        isGiftOpened = true;
+        setTimeout(nextSection, 1000);
+      }, 300);
+    }
+    
+    // 添加弹幕
+    function addDanmaku(name, message) {
+      const colors = ['#4A90E2', '#1565C0', '#FF6B6B', '#06D6A0', '#118AB2', '#EF476F', '#FFD166'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const top = Math.random() * 80 + 10;
+      
+      const danmaku = document.createElement('div');
+      danmaku.className = 'danmaku';
+      danmaku.style.backgroundColor = color;
+      danmaku.style.top = `${top}%`;
+      danmaku.innerHTML = `<span>${name}：</span>${message}`;
+      
+      document.body.appendChild(danmaku);
+      setTimeout(() => danmaku.remove(), 8000);
+    }
+    
+    // 处理祝福提交
+    function handleWishSubmit(e) {
+      e.preventDefault();
+      if (isWishSubmitted) return;
+    
+      const nameInput = document.getElementById('name');
+      const messageInput = document.getElementById('message');
+      const name = nameInput.value.trim() || '匿名';
+      const message = messageInput.value.trim();
+    
+      if (message) {
+        isWishSubmitted = true;
+        addDanmaku(name, message);
+        setTimeout(() => addDanmaku('祝福精灵', '生日快乐！'), 1000);
+        setTimeout(() => addDanmaku('幸运之星', '愿你每天开心！'), 2000);
+    
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.classList.remove('pulse提示');
+        btn.innerHTML = '祝福已发送';
+    
+        // ✅ 提交后再跳转到结束页
+        setTimeout(nextSection, 5000);
+      }
+    }
+    
+    // 重新开始
+    function restart() {
+      isGiftOpened = false;
+      isWishSubmitted = false;
+      document.querySelectorAll('.danmaku').forEach(d => d.remove());
+      document.getElementById('wish-form').reset();
+      const submitBtn = document.getElementById('submit-btn');
+      submitBtn.disabled = false;
+      submitBtn.classList.add('pulse提示');
+      submitBtn.innerHTML = '发送祝福';
+      showSection(0);
+      setTimeout(nextSection, 3000);
+    }
+    
+    // 退出
+    function exit() {
+      if (confirm('确定要退出吗？')) {
+        window.close();
+        window.location.href = 'about:blank';
+      }
+    }
+    
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      createBalloons();
+      showSection(0);
+      setTimeout(nextSection, 3000);
+      document.getElementById('gift-box').addEventListener('click', () => {
+        if (!isGiftOpened) showSurprise();
+      });
+      document.getElementById('close-modal').addEventListener('click', closeModal);
+      document.getElementById('wish-form').addEventListener('submit', handleWishSubmit);
+      document.getElementById('restart-btn').addEventListener('click', restart);
+      document.getElementById('exit-btn').addEventListener('click', exit);
+    });
+  </script>
+
+</body>
+</html>
